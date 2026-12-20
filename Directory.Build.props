@@ -1,6 +1,6 @@
 <Project>
     <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
+        <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
         <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
         <CodeAnalysisTreatWarningsAsErrors>false</CodeAnalysisTreatWarningsAsErrors>
         <GenerateDocumentationFile>false</GenerateDocumentationFile>
@@ -11,9 +11,14 @@
         <AnalysisLevel>latest</AnalysisLevel>
         <AnalysisMode>All</AnalysisMode>
         <LangVersion>latest</LangVersion>
-        <Version>0.3.0</Version>
+        <Version>0.4.0</Version>
         <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
     </PropertyGroup>
+  <!-- Run the net10.0 and net11.0 test passes one after the other: tests such as SpooledContentTests count the
+       kitstack-*.tmp files in the shared system temp folder, so two test processes at once see each other's files. -->
+  <PropertyGroup>
+    <TestTfmsInParallel>false</TestTfmsInParallel>
+  </PropertyGroup>
   <!-- ImageSharp 4+ validates a Six Labors license at build time. The key is never committed:
        CI supplies it from the SIXLABORS_LICENSE_KEY GitHub secret; locally set the same env var. -->
   <PropertyGroup Condition="'$(SixLaborsLicenseKey)' == '' and '$(SIXLABORS_LICENSE_KEY)' != ''">
