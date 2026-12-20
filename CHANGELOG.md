@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Multi-targets `net10.0` and `net11.0`. First-party Microsoft packages follow the target framework: 10.0.16 on
+  `net10.0` and 11.0.1 on `net11.0`.
+- Dependencies updated: `AWSSDK.S3` 4.1.100.2, `Azure.Storage.Blobs` 12.30.2, `SSH.NET` 2026.0.1,
+  `MongoDB.Driver` 3.14.2, `SixLabors.ImageSharp` 4.1.4, `Microsoft.AspNetCore.Http.Abstractions` 2.3.15.
+- The S3 bucket-existence check now honours the caller's cancellation token.
+- The sample web app now runs on `net11.0` only.
+- Test dependencies updated (`Microsoft.NET.Test.Sdk` 18.13.0, `xunit.runner.visualstudio` 4.0.2, `coverlet.collector` 10.1.1,
+  `EphemeralMongo` 3.4.0).
+
 ## 0.3.0
 
 Every package versions together at 0.3.0. Apart from the package rename below, the changes are additive: new

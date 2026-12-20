@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/ghaith100994/KitStack.Storage/actions/workflows/ci.yml/badge.svg)](https://github.com/ghaith100994/KitStack.Storage/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](./LICENSE)
-[![.NET 10](https://img.shields.io/badge/.NET-10.0-blue.svg)](https://dotnet.microsoft.com/)
+[![.NET 10 | 11](https://img.shields.io/badge/.NET-10.0%20%7C%2011.0-blue.svg)](https://dotnet.microsoft.com/)
 
 KitStack.Storage is a modular .NET library for file storage: one `IFileStorageManager` abstraction, provider
 packages for the local filesystem, Amazon S3, Azure Blob Storage, SFTP and FTP, an in-memory fake for tests,
@@ -223,6 +223,9 @@ same file for the breaking changes (the `Sftp` → `Ftp` rename, `AddKitStackSto
 anonymous static files becoming opt-in, and encryption now being real).
 
 ## Building
+
+Every package targets `net10.0` and `net11.0`. Building needs the .NET 11 SDK, and running the tests on both
+frameworks also needs the .NET 10 runtime.
 
 ```bash
 dotnet build

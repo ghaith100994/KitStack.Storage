@@ -52,7 +52,7 @@ public static class S3BucketHelper
             var (client, bucketName, dispose) = getClientAndBucket(target);
             try
             {
-                var exists = await AmazonS3Util.DoesS3BucketExistV2Async(client, bucketName).ConfigureAwait(false);
+                var exists = await AmazonS3Util.DoesS3BucketExistV2Async(client, bucketName, cancellationToken).ConfigureAwait(false);
                 if (!exists)
                 {
                     await client.PutBucketAsync(new PutBucketRequest { BucketName = bucketName }, cancellationToken).ConfigureAwait(false);
