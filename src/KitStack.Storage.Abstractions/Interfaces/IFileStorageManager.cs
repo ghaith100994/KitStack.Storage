@@ -1,4 +1,4 @@
-﻿using KitStack.Storage.Abstractions.Exceptions;
+using KitStack.Storage.Abstractions.Exceptions;
 using KitStack.Storage.Abstractions.Models;
 using Microsoft.AspNetCore.Http;
 

@@ -26,19 +26,8 @@ internal sealed class LeasedFileStorageManager(
 
     public string StorageName => inner.StorageName;
 
-    public bool IsRetired
-    {
-        get
-        {
-            lock (_gate)
-                return _retired;
-        }
-    }
-
     /// <summary>Completes when the inner manager has been disposed (after retirement and the last lease).</summary>
     public Task Disposal => _disposal;
-
-    public bool IsDisposed => Volatile.Read(ref _disposed) == 1;
 
     private bool TryAcquire()
     {
@@ -234,8 +223,14 @@ internal sealed class LeasedFileStorageManager(
         {
             if (disposing)
             {
-                inner.Dispose();
-                ReleaseOnce();
+                try
+                {
+                    inner.Dispose();
+                }
+                finally
+                {
+                    ReleaseOnce();
+                }
             }
 
             base.Dispose(disposing);
@@ -243,8 +238,15 @@ internal sealed class LeasedFileStorageManager(
 
         public override async ValueTask DisposeAsync()
         {
-            await inner.DisposeAsync().ConfigureAwait(false);
-            ReleaseOnce();
+            try
+            {
+                await inner.DisposeAsync().ConfigureAwait(false);
+            }
+            finally
+            {
+                ReleaseOnce();
+            }
+
             await base.DisposeAsync().ConfigureAwait(false);
         }
 

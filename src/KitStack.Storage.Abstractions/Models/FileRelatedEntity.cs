@@ -1,5 +1,3 @@
-using System;
-
 namespace KitStack.Storage.Abstractions.Models;
 
 /// <summary>

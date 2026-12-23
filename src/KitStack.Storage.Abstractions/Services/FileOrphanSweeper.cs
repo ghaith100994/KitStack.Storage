@@ -71,7 +71,7 @@ public sealed class FileOrphanSweeper
             {
                 storage = _provider is null ? _storage! : await _provider.GetAsync(instance, cancellationToken).ConfigureAwait(false);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (!IsCancellation(ex, cancellationToken))
             {
                 failedInstances.Add(instance);
                 _logger.LogWarning(ex, "Skipping orphaned files of storage instance {StorageName}: the instance is unavailable", instance);
@@ -84,7 +84,7 @@ public sealed class FileOrphanSweeper
                 await _store.MarkDeletedAsync(orphan.Id, cancellationToken).ConfigureAwait(false);
                 deleted++;
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (!IsCancellation(ex, cancellationToken))
             {
                 _logger.LogWarning(ex, "Could not delete orphaned file {FileEntryId} at {FileLocation} in {StorageName}", orphan.Id, orphan.FileLocation, instance);
             }
@@ -94,4 +94,11 @@ public sealed class FileOrphanSweeper
             _logger.LogInformation("Deleted {Count} orphaned files", deleted);
         return deleted;
     }
+
+    /// <summary>
+    /// True when <paramref name="exception"/> comes from the caller cancelling. Provider timeouts also surface as
+    /// <see cref="OperationCanceledException"/>, but they are ordinary failures that must not end the sweep.
+    /// </summary>
+    internal static bool IsCancellation(Exception exception, CancellationToken cancellationToken)
+        => exception is OperationCanceledException && cancellationToken.IsCancellationRequested;
 }

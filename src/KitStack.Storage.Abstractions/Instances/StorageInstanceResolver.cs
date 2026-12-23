@@ -14,7 +14,7 @@ internal sealed record StaticStorageInstance(string Name, string ProviderType, s
 }
 
 /// <summary>A definition ready for its factory.</summary>
-internal sealed record ResolvedStorageInstance(IStorageProviderFactory Factory, StorageProviderContext Context, SecretRedactor Redactor, string? Version);
+internal sealed record ResolvedStorageInstance(IStorageProviderFactory Factory, StorageProviderContext Context, SecretRedactor Redactor);
 
 /// <summary>Turns definitions and static registrations into factory contexts: resolves secrets, merges storage options.</summary>
 internal sealed class StorageInstanceResolver(
@@ -75,8 +75,7 @@ internal sealed class StorageInstanceResolver(
         return new ResolvedStorageInstance(
             factory,
             new StorageProviderContext(definition.Name, factory.ProviderType, settings, optionsName: null, storage, services),
-            redactor,
-            definition.Version);
+            redactor);
     }
 
     public ResolvedStorageInstance ResolveStatic(StaticStorageInstance instance)
@@ -100,8 +99,7 @@ internal sealed class StorageInstanceResolver(
         return new ResolvedStorageInstance(
             factory,
             new StorageProviderContext(instance.Name, factory.ProviderType, settings: null, instance.OptionsName, storage, services),
-            redactor,
-            Version: null);
+            redactor);
     }
 
     /// <summary>Provider option errors plus storage option errors, redacted.</summary>

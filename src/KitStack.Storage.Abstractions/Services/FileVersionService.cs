@@ -110,7 +110,7 @@ internal sealed class FileVersionService(IFileStorageManagerProvider provider, I
         {
             FileName = version.FileName,
             Category = version.Category,
-            Folder = FolderOf(current) ?? FolderOf(version) ?? "restored",
+            Folder = StoredFileLayout.FolderOf(current) ?? StoredFileLayout.FolderOf(version) ?? "restored",
             Metadata = metadata,
         };
 
@@ -133,13 +133,5 @@ internal sealed class FileVersionService(IFileStorageManagerProvider provider, I
         }
 
         return purge.Count;
-    }
-
-    private static string? FolderOf(IFileEntry entry)
-    {
-        if (entry.Metadata is { } metadata && metadata.TryGetValue(FileEntryMetadataKeys.Folder, out var folder) && !string.IsNullOrWhiteSpace(folder))
-            return folder;
-        var directory = Path.GetDirectoryName(entry.FileLocation.Replace('\\', '/'))?.Replace('\\', '/').Trim('/');
-        return string.IsNullOrWhiteSpace(directory) ? null : directory;
     }
 }

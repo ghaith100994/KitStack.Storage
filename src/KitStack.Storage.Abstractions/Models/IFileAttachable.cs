@@ -1,4 +1,4 @@
-﻿using KitStack.Storage.Abstractions.Interfaces;
+using KitStack.Storage.Abstractions.Interfaces;
 
 namespace KitStack.Storage.Abstractions.Models;
 

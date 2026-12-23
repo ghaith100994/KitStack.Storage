@@ -35,7 +35,7 @@ public sealed partial class FileOrphanSweeperHostedService(
                     }
                 }
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (!FileOrphanSweeper.IsCancellation(ex, stoppingToken))
             {
                 LogSweepFailed(logger, ex);
             }

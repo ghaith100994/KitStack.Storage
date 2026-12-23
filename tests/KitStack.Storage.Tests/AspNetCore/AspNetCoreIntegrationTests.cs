@@ -171,9 +171,16 @@ public sealed class StaticFilesOptInTests : IDisposable
             ["Storage:Database:Provider"] = "mongo",
             ["Storage:Database:DatabaseName"] = "files",
         }).Build();
-        using var sp = new ServiceCollection().BindSeparateDbContextOptions<object, StorageDbOptions>(config).BuildServiceProvider();
-        var options = sp.GetRequiredService<IOptions<StorageDbOptions>>().Value;
+        using var sp = new ServiceCollection().BindSeparateDbContextOptions<object, DatabaseOptions>(config).BuildServiceProvider();
+        var options = sp.GetRequiredService<IOptions<DatabaseOptions>>().Value;
         Assert.Equal(("mongo", "files", null), (options.Provider, options.DatabaseName, options.ConnectionString));
+    }
+
+    private sealed class DatabaseOptions
+    {
+        public string? Provider { get; set; }
+        public string? ConnectionString { get; set; }
+        public string? DatabaseName { get; set; }
     }
 #pragma warning restore CS0618
 }

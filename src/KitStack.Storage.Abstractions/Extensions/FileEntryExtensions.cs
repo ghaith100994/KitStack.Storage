@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using KitStack.Storage.Abstractions.Exceptions;
@@ -32,12 +30,9 @@ public static class FileEntryExtensions
         var entityId = ResolveEntityIdentifier(entity);
         var friendlyName = string.IsNullOrWhiteSpace(entityName) ? entity.GetType().Name : entityName;
 
-        fileEntry.RelatedEntities ??= new List<FileRelatedEntity>();
-        if (fileEntry.RelatedEntities.Any(r => string.Equals(r.EntityId, entityId, StringComparison.OrdinalIgnoreCase)
-                                              && string.Equals(r.EntityName, friendlyName, StringComparison.OrdinalIgnoreCase)))
-        {
+        fileEntry.RelatedEntities ??= [];
+        if (HasLink(fileEntry.RelatedEntities, entityId, friendlyName))
             return;
-        }
 
         fileEntry.RelatedEntities.Add(new FileRelatedEntity
         {
@@ -60,11 +55,8 @@ public static class FileEntryExtensions
         target.RelatedEntities ??= [];
         foreach (var relation in source.RelatedEntities)
         {
-            if (target.RelatedEntities.Any(r => string.Equals(r.EntityId, relation.EntityId, StringComparison.OrdinalIgnoreCase)
-                                                && string.Equals(r.EntityName, relation.EntityName, StringComparison.OrdinalIgnoreCase)))
-            {
+            if (HasLink(target.RelatedEntities, relation.EntityId, relation.EntityName))
                 continue;
-            }
 
             target.RelatedEntities.Add(new FileRelatedEntity
             {
@@ -76,6 +68,10 @@ public static class FileEntryExtensions
             });
         }
     }
+
+    private static bool HasLink(IEnumerable<FileRelatedEntity> links, string entityId, string entityName)
+        => links.Any(r => string.Equals(r.EntityId, entityId, StringComparison.OrdinalIgnoreCase)
+                          && string.Equals(r.EntityName, entityName, StringComparison.OrdinalIgnoreCase));
 
     private static string ResolveEntityIdentifier(object entity)
     {
