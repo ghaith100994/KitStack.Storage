@@ -1,12 +1,10 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
-    <!-- Package metadata -->
-    <PackageId>KitStack.Storage.S3</PackageId>
     <Authors>ghaith100994</Authors>
     <Company>KitStack</Company>
-    <Description>Amazon S3 storage provider for KitStack.Storage (file storage, image variants, health checks).</Description>
-    <PackageTags>kitstack storage s3 amazon s3 images healthchecks</PackageTags>
+    <Description>FTP/FTPS storage provider for KitStack.Storage (FluentFTP; file storage, image variants, health checks). Replaces the 0.1 KitStack.Storage.Sftp package, which spoke plain FTP.</Description>
+    <PackageId>KitStack.Storage.Ftp</PackageId>
+    <PackageTags>kitstack storage ftp ftps healthchecks</PackageTags>
     <RepositoryUrl>https://github.com/ghaith100994/KitStack.Storage</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <IncludeReferencedProjects>true</IncludeReferencedProjects>
@@ -20,17 +18,15 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\KitStack.Storage.Abstractions\KitStack.Storage.Abstractions.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Include="AWSSDK.S3" />
+    <PackageReference Include="FluentFTP" />
     <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Binder" />
-    <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" />
+    <PackageReference Include="Microsoft.Extensions.Options" />
   </ItemGroup>
-
   <ItemGroup>
     <InternalsVisibleTo Include="KitStack.Storage.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\KitStack.Storage.Abstractions\KitStack.Storage.Abstractions.csproj" />
   </ItemGroup>
 </Project>

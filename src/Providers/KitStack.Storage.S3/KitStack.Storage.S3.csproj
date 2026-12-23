@@ -2,12 +2,11 @@
 
   <PropertyGroup>
     <!-- Package metadata -->
-    <PackageId>KitStack.Storage.Local</PackageId>
-    <!-- update for each release, or set from CI -->
+    <PackageId>KitStack.Storage.S3</PackageId>
     <Authors>ghaith100994</Authors>
     <Company>KitStack</Company>
-    <Description>Local filesystem storage provider for KitStack.Storage (file storage, image variants, health checks).</Description>
-    <PackageTags>kitstack storage local filesystem images healthchecks</PackageTags>
+    <Description>Amazon S3 storage provider for KitStack.Storage (file storage, image variants, health checks).</Description>
+    <PackageTags>kitstack storage s3 amazon s3 images healthchecks</PackageTags>
     <RepositoryUrl>https://github.com/ghaith100994/KitStack.Storage</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <IncludeReferencedProjects>true</IncludeReferencedProjects>
@@ -19,16 +18,19 @@
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="" />
   </ItemGroup>
-  
+
   <ItemGroup>
+    <PackageReference Include="AWSSDK.S3" />
     <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" />
-    <PackageReference Include="Microsoft.Extensions.Options" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Binder" />
+    <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" />
   </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\KitStack.Storage.Abstractions\KitStack.Storage.Abstractions.csproj" />
-  </ItemGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="KitStack.Storage.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\KitStack.Storage.Abstractions\KitStack.Storage.Abstractions.csproj" />
   </ItemGroup>
 </Project>

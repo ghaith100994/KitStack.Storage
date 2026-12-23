@@ -1,10 +1,13 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
   <PropertyGroup>
+    <!-- Package metadata -->
+    <PackageId>KitStack.Storage.Local</PackageId>
+    <!-- update for each release, or set from CI -->
     <Authors>ghaith100994</Authors>
     <Company>KitStack</Company>
-    <Description>SFTP (SSH File Transfer Protocol) storage provider for KitStack.Storage, built on SSH.NET (password or private-key auth, host-key pinning, image variants, health checks).</Description>
-    <PackageId>KitStack.Storage.Sftp</PackageId>
-    <PackageTags>kitstack storage sftp ssh healthchecks</PackageTags>
+    <Description>Local filesystem storage provider for KitStack.Storage (file storage, image variants, health checks).</Description>
+    <PackageTags>kitstack storage local filesystem images healthchecks</PackageTags>
     <RepositoryUrl>https://github.com/ghaith100994/KitStack.Storage</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <IncludeReferencedProjects>true</IncludeReferencedProjects>
@@ -16,18 +19,16 @@
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="" />
   </ItemGroup>
-
+  
   <ItemGroup>
-    <PackageReference Include="SSH.NET" />
     <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" />
-    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" />
     <PackageReference Include="Microsoft.Extensions.Options" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\KitStack.Storage.Abstractions\KitStack.Storage.Abstractions.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="KitStack.Storage.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\KitStack.Storage.Abstractions\KitStack.Storage.Abstractions.csproj" />
   </ItemGroup>
 </Project>

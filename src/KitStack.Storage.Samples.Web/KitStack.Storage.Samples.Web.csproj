@@ -8,7 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\KitStack.Storage.AspNetCore\KitStack.Storage.AspNetCore.csproj" />
-    <ProjectReference Include="..\KitStack.Storage.Local\KitStack.Storage.Local.csproj" />
+    <ProjectReference Include="..\Providers\KitStack.Storage.Local\KitStack.Storage.Local.csproj" />
   </ItemGroup>
 
 </Project>
