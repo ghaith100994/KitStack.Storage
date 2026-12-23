@@ -6,6 +6,9 @@ checksums, encryption and image variants, because those live in a shared pipelin
 
 These pages describe version 0.4, which targets .NET 10 and .NET 11.
 
+The same guide is available as an illustrated PDF in [English](KitStack.Storage-Guide-EN.pdf) and
+[Arabic (العربية)](KitStack.Storage-Guide-AR.pdf).
+
 ## Contents
 
 | Page | Read it to |
