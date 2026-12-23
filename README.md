@@ -8,6 +8,12 @@ KitStack.Storage is a modular .NET library for file storage: one `IFileStorageMa
 packages for the local filesystem, Amazon S3, Azure Blob Storage, SFTP and FTP, an in-memory fake for tests,
 an EF Core metadata store, and ASP.NET Core integration. Applications only reference the SDKs they use.
 
+## Documentation
+
+The full documentation is in [docs](docs/README.md): [getting started](docs/getting-started.md),
+[storing files](docs/files.md), [configuration](docs/configuration.md), [providers](docs/providers.md),
+[encryption](docs/security.md), [metadata](docs/metadata.md) and more.
+
 ## Packages
 
 | Package | Contents |
