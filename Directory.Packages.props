@@ -14,7 +14,6 @@
     <DotNetPackageVersion Condition="'$(TargetFramework)' == 'net11.0'">11.0.1</DotNetPackageVersion>
   </PropertyGroup>
   <ItemGroup>
-    <PackageVersion Include="Microsoft.Extensions.FileProviders.Physical" Version="$(DotNetPackageVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="$(DotNetPackageVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Options.DataAnnotations" Version="$(DotNetPackageVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Options" Version="$(DotNetPackageVersion)" />
@@ -33,7 +32,6 @@
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="$(DotNetPackageVersion)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="$(DotNetPackageVersion)" />
     <PackageVersion Include="MongoDB.Driver" Version="3.14.2" />
-    <PackageVersion Include="NewId" Version="4.0.1" />
     <!-- Tests -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="$(DotNetPackageVersion)" />

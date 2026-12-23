@@ -20,4 +20,4 @@ publish/
 Thumbs.db
 
 # Files written by the sample app
-src/KitStack.Storage.Samples.Web/Files/
+samples/KitStack.Storage.Samples.Web/Files/

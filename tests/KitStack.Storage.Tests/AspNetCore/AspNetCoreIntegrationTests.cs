@@ -2,8 +2,6 @@ using System.Net;
 using System.Net.Http.Headers;
 using KitStack.Storage.Abstractions.DependencyInjection;
 using KitStack.Storage.Abstractions.Interfaces;
-using KitStack.Storage.Abstractions.Options;
-using KitStack.Storage.AspNetCore.Db;
 using KitStack.Storage.AspNetCore.Extensions;
 using KitStack.Storage.Fakes.Extensions;
 using Microsoft.AspNetCore.Builder;
@@ -12,7 +10,6 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using NSubstitute;
 
 namespace KitStack.Storage.Tests.AspNetCore;
@@ -161,19 +158,4 @@ public sealed class StaticFilesOptInTests : IDisposable
         Assert.Throws<ArgumentNullException>(() => KitStack.Storage.AspNetCore.Extensions.ApplicationBuilderExtensions.UseKitStackStorage(null!, new ConfigurationBuilder().Build()));
         Assert.Throws<ArgumentNullException>(() => FileEndpointRouteBuilderExtensions.MapKitStackStorageFiles(null!));
     }
-
-#pragma warning disable CS0618 // obsolete placeholder kept for 0.1 callers
-    [Fact]
-    public void Obsolete_database_option_binder_still_binds()
-    {
-        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            ["Storage:Database:Provider"] = "mongo",
-            ["Storage:Database:DatabaseName"] = "files",
-        }).Build();
-        using var sp = new ServiceCollection().BindSeparateDbContextOptions<object, StorageDbOptions>(config).BuildServiceProvider();
-        var options = sp.GetRequiredService<IOptions<StorageDbOptions>>().Value;
-        Assert.Equal(("mongo", "files", null), (options.Provider, options.DatabaseName, options.ConnectionString));
-    }
-#pragma warning restore CS0618
 }

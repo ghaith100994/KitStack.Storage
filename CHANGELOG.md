@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Breaking
+
+- Removed `BindSeparateDbContextOptions` from `KitStack.Storage.AspNetCore` (obsolete since 0.2). Use
+  `KitStack.Storage.EntityFrameworkCore` or `KitStack.Storage.Mongo`, or bind `Storage:Database` to your own options.
+
 ## 0.4.0
 
 ### Changed

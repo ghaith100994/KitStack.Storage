@@ -81,17 +81,17 @@ jobs:
           for project in \
             KitStack.Storage.Abstractions \
             KitStack.Storage.Fakes \
-            KitStack.Storage.Local \
-            KitStack.Storage.S3 \
-            KitStack.Storage.Azure \
-            KitStack.Storage.Ftp \
-            KitStack.Storage.Sftp \
+            Providers/KitStack.Storage.Local \
+            Providers/KitStack.Storage.S3 \
+            Providers/KitStack.Storage.Azure \
+            Providers/KitStack.Storage.Ftp \
+            Providers/KitStack.Storage.Sftp \
             KitStack.Storage.EntityFrameworkCore \
             KitStack.Storage.Mongo \
             KitStack.Storage.AspNetCore
           do
             echo "Packing $project v$VERSION"
-            dotnet pack "src/$project/$project.csproj" \
+            dotnet pack "src/$project/$(basename "$project").csproj" \
               -c Release -o $PACK_OUTPUT --no-build \
               /p:Version=$VERSION /p:IncludeSymbols=true /p:SymbolPackageFormat=snupkg
           done
