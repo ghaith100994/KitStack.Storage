@@ -41,7 +41,6 @@ public static class KitStackStorageServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(storageSection);
 
         services.Configure<StorageOptions>(storageSection.Bind);
-        services.Configure<StorageDbOptions>(storageSection.GetSection("Database").Bind);
         AddCore(services);
         return new KitStackStorageBuilder(services, storageSection);
     }
@@ -289,7 +288,6 @@ public static class KitStackStorageServiceCollectionExtensions
             return new ServiceDescriptor(descriptor.ServiceType, key, (sp, _) => factory(sp), descriptor.Lifetime);
         return new ServiceDescriptor(descriptor.ServiceType, key, descriptor.ImplementationType!, descriptor.Lifetime);
     }
-
 
     private sealed class StorageOptionsValidator : IValidateOptions<StorageOptions>
     {

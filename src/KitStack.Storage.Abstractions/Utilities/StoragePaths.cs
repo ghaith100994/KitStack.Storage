@@ -25,14 +25,7 @@ public static class StoragePaths
         if (string.IsNullOrWhiteSpace(category))
             throw new StorageValidationException("Category is required.");
 
-        var segments = category.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (segments.Any(s => s is "." or ".."))
-            throw new StorageValidationException("Category must not contain relative path segments.");
-
-        var sanitized = Combine(segments.Select(SanitizeSegment).ToArray());
-        if (sanitized.Length == 0)
-            throw new StorageValidationException("Category is required.");
-        return sanitized;
+        return SanitizeSegments(category, "Category");
     }
 
     /// <summary>
@@ -50,14 +43,17 @@ public static class StoragePaths
         if (trimmed[0] is '/' or '\\' || trimmed.Contains(':', StringComparison.Ordinal) || trimmed.StartsWith('~'))
             throw new StorageValidationException("Folder must be a relative path.");
 
-        var segments = trimmed.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (segments.Any(s => s is "." or ".."))
-            throw new StorageValidationException("Folder must not contain relative path segments.");
+        return SanitizeSegments(trimmed, "Folder");
+    }
 
-        var sanitized = Combine(segments.Select(SanitizeSegment).ToArray());
-        if (sanitized.Length == 0)
-            throw new StorageValidationException("Folder is required.");
-        return sanitized;
+    private static string SanitizeSegments(string path, string label)
+    {
+        var segments = path.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (segments.Length == 0)
+            throw new StorageValidationException($"{label} is required.");
+        if (segments.Any(s => s is "." or ".."))
+            throw new StorageValidationException($"{label} must not contain relative path segments.");
+        return Combine(segments.Select(SanitizeSegment).ToArray());
     }
 
     /// <summary>Sanitize a single path segment (no separators). Returns "file" when nothing usable is left.</summary>

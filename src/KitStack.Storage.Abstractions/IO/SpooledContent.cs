@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using KitStack.Storage.Abstractions.Exceptions;
+using KitStack.Storage.Abstractions.Utilities;
 
 namespace KitStack.Storage.Abstractions.IO;
 
@@ -51,7 +52,7 @@ public sealed class SpooledContent : IAsyncDisposable, IDisposable
 
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         Stream target = new MemoryStream();
-        var header = new byte[64];
+        var header = new byte[ContentTypeResolver.HeaderLength];
         var headerLength = 0;
         long total = 0;
         var buffer = new byte[81920];
@@ -76,11 +77,11 @@ public sealed class SpooledContent : IAsyncDisposable, IDisposable
 
                 if (target is MemoryStream memory && memory.Length + read > MemoryThreshold)
                 {
-                    var file = CreateTempFile();
+                    // Assigned before copying, so the temp file is disposed (and deleted) when the copy fails.
+                    target = CreateTempFile();
                     memory.Seek(0, SeekOrigin.Begin);
-                    await memory.CopyToAsync(file, cancellationToken).ConfigureAwait(false);
+                    await memory.CopyToAsync(target, cancellationToken).ConfigureAwait(false);
                     await memory.DisposeAsync().ConfigureAwait(false);
-                    target = file;
                 }
 
                 await target.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);

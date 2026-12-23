@@ -22,9 +22,7 @@ public static class FileStorageManagerExtensions
     {
         ArgumentNullException.ThrowIfNull(storage);
         var created = await storage.CreateAsync<T>(content, fileName, contentType, category, cancellationToken).ConfigureAwait(false);
-        if (existing is not null)
-            await storage.DeleteAsync(existing, cancellationToken).ConfigureAwait(false);
-        return created;
+        return await DeleteReplacedAsync(storage, existing, created, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Form-file overload of <see cref="ReplaceAsync{T}(IFileStorageManager,IFileEntry?,Stream,string,string?,string?,CancellationToken)"/>.</summary>
@@ -35,9 +33,7 @@ public static class FileStorageManagerExtensions
         ArgumentNullException.ThrowIfNull(storage);
         ArgumentNullException.ThrowIfNull(file);
         var created = await storage.CreateAsync<T>(file, category, cancellationToken).ConfigureAwait(false);
-        if (existing is not null)
-            await storage.DeleteAsync(existing, cancellationToken).ConfigureAwait(false);
-        return created;
+        return await DeleteReplacedAsync(storage, existing, created, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -49,9 +45,7 @@ public static class FileStorageManagerExtensions
     {
         ArgumentNullException.ThrowIfNull(storage);
         var created = await storage.CreateAsync(options, content, cancellationToken).ConfigureAwait(false);
-        if (existing is not null)
-            await storage.DeleteAsync(existing, cancellationToken).ConfigureAwait(false);
-        return created;
+        return await DeleteReplacedAsync(storage, existing, created, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -86,6 +80,14 @@ public static class FileStorageManagerExtensions
     /// <summary>Get a direct URL for the file a <see cref="StoredFileRef"/> points at.</summary>
     public static Task<Uri?> GetUrlAsync(this IFileStorageManager storage, StoredFileRef file, TimeSpan? lifetime = null, CancellationToken cancellationToken = default)
         => Require(storage).GetUrlAsync(ToEntry(file), lifetime, cancellationToken);
+
+    private static async Task<IFileEntry> DeleteReplacedAsync(
+        IFileStorageManager storage, IFileEntry? existing, IFileEntry created, CancellationToken cancellationToken)
+    {
+        if (existing is not null)
+            await storage.DeleteAsync(existing, cancellationToken).ConfigureAwait(false);
+        return created;
+    }
 
     private static IFileStorageManager Require(IFileStorageManager storage)
     {

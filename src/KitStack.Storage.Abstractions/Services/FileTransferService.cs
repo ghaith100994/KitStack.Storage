@@ -213,10 +213,10 @@ internal sealed class FileTransferService(IFileStorageManagerProvider provider, 
 
     private static async Task<List<TransferItem>> CollectItemsAsync(IFileEntry entry, IFileEntryStore? store, CancellationToken cancellationToken)
     {
-        var folder = FolderOf(entry);
+        var folder = StoredFileLayout.FolderOf(entry) ?? "files";
         var items = new List<TransferItem>
         {
-            new(entry.Id, entry.FileLocation, string.IsNullOrWhiteSpace(entry.VariantType) ? FileStorageManagerBase.OriginalVariant : entry.VariantType,
+            new(entry.Id, entry.FileLocation, StoredFileLayout.VariantOrOriginal(entry.VariantType),
                 folder, entry.Checksum, entry.ContentType, entry, IsOriginal: true, MetadataKey: null),
         };
 
@@ -236,12 +236,12 @@ internal sealed class FileTransferService(IFileStorageManagerProvider provider, 
             }
         }
 
-        foreach (var (location, variantType, key) in VariantLocations(metadata))
+        foreach (var (location, variantType, key) in StoredFileLayout.VariantsOf(metadata))
         {
             var record = records.FirstOrDefault(r => r.FileLocation == location);
             var variantFolder = record?.Metadata is { } rm && rm.TryGetValue(FileEntryMetadataKeys.Folder, out var f) && !string.IsNullOrWhiteSpace(f)
                 ? f
-                : StoragePaths.Combine(folder, Path.GetFileName(Path.GetDirectoryName(location.Replace('\\', '/')) ?? string.Empty));
+                : StoragePaths.Combine(folder, StoredFileLayout.ParentFolderName(location));
             var sourceEntry = new FileEntry
             {
                 Id = record?.Id ?? Guid.NewGuid(),
@@ -256,31 +256,6 @@ internal sealed class FileTransferService(IFileStorageManagerProvider provider, 
         }
 
         return items;
-    }
-
-    /// <summary>The logical folder of an entry: recorded since 0.3, otherwise the directory of its location.</summary>
-    private static string FolderOf(IFileEntry entry)
-    {
-        if (entry.Metadata is { } metadata && metadata.TryGetValue(FileEntryMetadataKeys.Folder, out var folder) && !string.IsNullOrWhiteSpace(folder))
-            return folder;
-        var directory = Path.GetDirectoryName(entry.FileLocation.Replace('\\', '/'))?.Replace('\\', '/').Trim('/');
-        return string.IsNullOrWhiteSpace(directory) ? "files" : directory;
-    }
-
-    private static IEnumerable<(string Location, string VariantType, string Key)> VariantLocations(IDictionary<string, string> metadata)
-    {
-        if (metadata.TryGetValue(FileEntryMetadataKeys.CompressedPath, out var compressed) && !string.IsNullOrWhiteSpace(compressed))
-            yield return (compressed, "compressed", FileEntryMetadataKeys.CompressedPath);
-        if (metadata.TryGetValue(FileEntryMetadataKeys.ThumbnailPath, out var thumbnail) && !string.IsNullOrWhiteSpace(thumbnail))
-            yield return (thumbnail, "thumbnail", FileEntryMetadataKeys.ThumbnailPath);
-        if (metadata.TryGetValue(FileEntryMetadataKeys.Variants, out var sizes) && !string.IsNullOrWhiteSpace(sizes))
-        {
-            foreach (var path in sizes.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            {
-                var sizeName = Path.GetFileName(Path.GetDirectoryName(path.Replace('\\', '/')) ?? string.Empty);
-                yield return (path, string.IsNullOrEmpty(sizeName) ? FileStorageManagerBase.OriginalVariant : sizeName, FileEntryMetadataKeys.Variants);
-            }
-        }
     }
 
     private static void RewriteVariantPaths(Dictionary<string, string> metadata, List<TransferItem> items)

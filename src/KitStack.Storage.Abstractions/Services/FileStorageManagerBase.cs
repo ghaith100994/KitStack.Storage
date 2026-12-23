@@ -111,11 +111,13 @@ public abstract class FileStorageManagerBase : IFileStorageManager, IStorageCont
     // ── IFileStorageManager: writes ─────────────────────────────────────────
 
     /// <inheritdoc/>
-    public Task<IFileEntry> CreateAsync<T>(IFormFile file, string? category, CancellationToken cancellationToken = default)
+    public async Task<IFileEntry> CreateAsync<T>(IFormFile file, string? category, CancellationToken cancellationToken = default)
         where T : class
     {
         ArgumentNullException.ThrowIfNull(file);
-        return CreateFromFormFileAsync<T>(file, category, cancellationToken);
+        var stream = file.OpenReadStream();
+        await using (stream.ConfigureAwait(false))
+            return await CreateAsync<T>(stream, file.FileName, file.ContentType, category, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
@@ -203,7 +205,7 @@ public abstract class FileStorageManagerBase : IFileStorageManager, IStorageCont
         entry.LastAccessedTime = DateTimeOffset.UtcNow;
         return _decryptor is null
             ? stream
-            : await DecryptIfNeededAsync(stream, entry, cancellationToken).ConfigureAwait(false);
+            : (await DecryptIfNeededAsync(stream, entry, cancellationToken).ConfigureAwait(false)).Plaintext;
     }
 
     /// <inheritdoc/>
@@ -218,8 +220,8 @@ public abstract class FileStorageManagerBase : IFileStorageManager, IStorageCont
 
         if (location.VariantType == OriginalVariant && entry.Metadata is { Count: > 0 } metadata)
         {
-            foreach (var variant in GetVariantLocations(metadata))
-                await DeleteCoreAsync(variant, cancellationToken).ConfigureAwait(false);
+            foreach (var (path, variantType, _) in StoredFileLayout.VariantsOf(metadata))
+                await DeleteCoreAsync(new StorageLocation(path, variantType), cancellationToken).ConfigureAwait(false);
         }
 
         entry.IsDeleted = true;
@@ -269,14 +271,6 @@ public abstract class FileStorageManagerBase : IFileStorageManager, IStorageCont
     }
 
     // ── Write pipeline ──────────────────────────────────────────────────────
-
-    private async Task<IFileEntry> CreateFromFormFileAsync<T>(IFormFile file, string? category, CancellationToken cancellationToken)
-        where T : class
-    {
-        var stream = file.OpenReadStream();
-        await using (stream.ConfigureAwait(false))
-            return await CreateAsync<T>(stream, file.FileName, file.ContentType, category, cancellationToken).ConfigureAwait(false);
-    }
 
     private async Task<StoredOriginal> StoreOriginalAsync(StorageWriteOptions options, Stream content, CancellationToken cancellationToken)
     {
@@ -383,7 +377,7 @@ public abstract class FileStorageManagerBase : IFileStorageManager, IStorageCont
         var spool = await SpooledContent.CreateAsync(plaintext, 0, cancellationToken).ConfigureAwait(false);
         await using (spool.ConfigureAwait(false))
         {
-            var variantType = string.IsNullOrWhiteSpace(request.VariantType) ? OriginalVariant : request.VariantType;
+            var variantType = StoredFileLayout.VariantOrOriginal(request.VariantType);
             var location = await WriteAsync(folder, fileName, spool.Rewind(), spool.Length, request.ContentType, variantType, cancellationToken)
                 .ConfigureAwait(false);
             return new StoredContent(location, GetStoragePath(location), spool.Length, spool.Checksum, Encryptor is not null, StorageProvider);
@@ -393,16 +387,13 @@ public abstract class FileStorageManagerBase : IFileStorageManager, IStorageCont
     /// <inheritdoc/>
     public async Task<StoredContent?> VerifyContentAsync(string location, string variantType, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(location))
-            throw new StorageValidationException("Location is required.");
-        var raw = await OpenReadCoreAsync(new StorageLocation(location, string.IsNullOrWhiteSpace(variantType) ? OriginalVariant : variantType), cancellationToken)
-            .ConfigureAwait(false);
+        var raw = await OpenReadCoreAsync(ToLocation(location, variantType), cancellationToken).ConfigureAwait(false);
         if (raw is null)
             return null;
 
         var (plaintext, encrypted) = _decryptor is null
             ? (raw, false)
-            : await DecryptCoreAsync(raw, new FileEntry { FileLocation = location }, cancellationToken).ConfigureAwait(false);
+            : await DecryptIfNeededAsync(raw, new FileEntry { FileLocation = location }, cancellationToken).ConfigureAwait(false);
         await using (plaintext.ConfigureAwait(false))
         {
             using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
@@ -421,11 +412,7 @@ public abstract class FileStorageManagerBase : IFileStorageManager, IStorageCont
 
     /// <inheritdoc/>
     public Task DeleteContentAsync(string location, string variantType, CancellationToken cancellationToken = default)
-    {
-        if (string.IsNullOrWhiteSpace(location))
-            throw new StorageValidationException("Location is required.");
-        return DeleteCoreAsync(new StorageLocation(location, string.IsNullOrWhiteSpace(variantType) ? OriginalVariant : variantType), cancellationToken);
-    }
+        => DeleteCoreAsync(ToLocation(location, variantType), cancellationToken);
 
     private Task<string> WriteAsync(
         string folder, string fileName, Stream plaintext, long length, string contentType, string variantType, CancellationToken cancellationToken)
@@ -451,20 +438,16 @@ public abstract class FileStorageManagerBase : IFileStorageManager, IStorageCont
         }
     }
 
-    private async Task<Stream> DecryptIfNeededAsync(Stream stream, IFileEntry entry, CancellationToken cancellationToken)
-        => (await DecryptCoreAsync(stream, entry, cancellationToken).ConfigureAwait(false)).Plaintext;
-
-    private async Task<(Stream Plaintext, bool Encrypted)> DecryptCoreAsync(Stream stream, IFileEntry entry, CancellationToken cancellationToken)
+    private async Task<(Stream Plaintext, bool Encrypted)> DecryptIfNeededAsync(Stream stream, IFileEntry entry, CancellationToken cancellationToken)
     {
         var encryptor = _decryptor!;
-        Stream source = stream;
-        bool encrypted;
+        var source = stream;
 
         // Detect by header as well as by flag, so files are read correctly even when the caller
         // rebuilt the entry without the Encrypted flag (for example from a URL path).
         var header = new byte[encryptor.HeaderLength];
         var read = await stream.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false, cancellationToken).ConfigureAwait(false);
-        encrypted = encryptor.IsEncrypted(header.AsSpan(0, read));
+        var encrypted = encryptor.IsEncrypted(header.AsSpan(0, read));
 
         if (stream.CanSeek)
             stream.Seek(0, SeekOrigin.Begin);
@@ -517,23 +500,24 @@ public abstract class FileStorageManagerBase : IFileStorageManager, IStorageCont
     {
         var variants = new List<IFileEntry>();
         var fileName = $"{primary.Id:N}.jpg";
+        var metadata = primary.Metadata ??= new Dictionary<string, string>();
 
         try
         {
             if (options.CreateCompressed)
             {
                 var entry = await CreateVariantAsync(primary, folder, "compressed", fileName, original,
-                    options.CompressedMaxWidth, options.CompressedMaxHeight, options.JpegQuality, "compressed", category, ct).ConfigureAwait(false);
+                    options.CompressedMaxWidth, options.CompressedMaxHeight, options.JpegQuality, StoredFileLayout.CompressedVariant, category, ct).ConfigureAwait(false);
                 variants.Add(entry);
-                (primary.Metadata ??= new Dictionary<string, string>())["CompressedPath"] = entry.FileLocation;
+                metadata[FileEntryMetadataKeys.CompressedPath] = entry.FileLocation;
             }
 
             if (options.CreateThumbnail)
             {
                 var entry = await CreateVariantAsync(primary, folder, "thumbnails", fileName, original,
-                    options.ThumbnailMaxWidth, options.ThumbnailMaxHeight, options.JpegQuality, "thumbnail", category, ct).ConfigureAwait(false);
+                    options.ThumbnailMaxWidth, options.ThumbnailMaxHeight, options.JpegQuality, StoredFileLayout.ThumbnailVariant, category, ct).ConfigureAwait(false);
                 variants.Add(entry);
-                (primary.Metadata ??= new Dictionary<string, string>())["ThumbnailPath"] = entry.FileLocation;
+                metadata[FileEntryMetadataKeys.ThumbnailPath] = entry.FileLocation;
             }
 
             var sizePaths = new List<string>();
@@ -550,7 +534,7 @@ public abstract class FileStorageManagerBase : IFileStorageManager, IStorageCont
             }
 
             if (sizePaths.Count > 0)
-                (primary.Metadata ??= new Dictionary<string, string>())["Variants"] = string.Join(';', sizePaths);
+                metadata[FileEntryMetadataKeys.Variants] = string.Join(';', sizePaths);
         }
         catch (ImageFormatException)
         {
@@ -612,7 +596,7 @@ public abstract class FileStorageManagerBase : IFileStorageManager, IStorageCont
             OriginalFileName = primary.FileName,
             LastAccessedTime = DateTimeOffset.UtcNow,
             Category = category,
-            Metadata = new Dictionary<string, string> { ["OriginalId"] = primary.Id.ToString("N") },
+            Metadata = new Dictionary<string, string> { [FileEntryMetadataKeys.OriginalId] = primary.Id.ToString("N") },
         };
     }
 
@@ -623,24 +607,14 @@ public abstract class FileStorageManagerBase : IFileStorageManager, IStorageCont
         ArgumentNullException.ThrowIfNull(entry);
         if (string.IsNullOrWhiteSpace(entry.FileLocation))
             throw new StorageValidationException("File entry has no FileLocation.");
-        return new StorageLocation(entry.FileLocation, string.IsNullOrWhiteSpace(entry.VariantType) ? OriginalVariant : entry.VariantType);
+        return new StorageLocation(entry.FileLocation, StoredFileLayout.VariantOrOriginal(entry.VariantType));
     }
 
-    private static IEnumerable<StorageLocation> GetVariantLocations(IDictionary<string, string> metadata)
+    private static StorageLocation ToLocation(string location, string? variantType)
     {
-        if (metadata.TryGetValue("CompressedPath", out var compressed) && !string.IsNullOrWhiteSpace(compressed))
-            yield return new StorageLocation(compressed, "compressed");
-        if (metadata.TryGetValue("ThumbnailPath", out var thumbnail) && !string.IsNullOrWhiteSpace(thumbnail))
-            yield return new StorageLocation(thumbnail, "thumbnail");
-        if (metadata.TryGetValue("Variants", out var sizes) && !string.IsNullOrWhiteSpace(sizes))
-        {
-            foreach (var path in sizes.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            {
-                // Additional sizes live in a folder named after the size: ".../{sizeName}/{id}.jpg".
-                var sizeName = Path.GetFileName(Path.GetDirectoryName(path.Replace('\\', '/')) ?? string.Empty);
-                yield return new StorageLocation(path, string.IsNullOrEmpty(sizeName) ? OriginalVariant : sizeName);
-            }
-        }
+        if (string.IsNullOrWhiteSpace(location))
+            throw new StorageValidationException("Location is required.");
+        return new StorageLocation(location, StoredFileLayout.VariantOrOriginal(variantType));
     }
 
     private sealed record StoredOriginal(IFileEntry Entry, string Folder, SpooledContent Content);

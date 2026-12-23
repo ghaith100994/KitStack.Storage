@@ -1,4 +1,4 @@
-﻿namespace KitStack.Storage.Abstractions.Exceptions;
+namespace KitStack.Storage.Abstractions.Exceptions;
 
 /// <summary>
 /// Generic storage-related exception.

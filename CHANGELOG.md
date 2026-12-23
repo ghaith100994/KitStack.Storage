@@ -6,6 +6,15 @@
 
 - Removed `BindSeparateDbContextOptions` from `KitStack.Storage.AspNetCore` (obsolete since 0.2). Use
   `KitStack.Storage.EntityFrameworkCore` or `KitStack.Storage.Mongo`, or bind `Storage:Database` to your own options.
+- Removed `StorageDbOptions` from `KitStack.Storage.Abstractions`. It was bound from `Storage:Database` but nothing read
+  it. The configuration section itself is unchanged: `AddMongoStore()` still binds it to its own options.
+
+### Fixed
+
+- A provider or database timeout (surfacing as `OperationCanceledException`) no longer aborts an orphan sweep or stops
+  the background sweeper; it is logged like any other failure.
+- A replaced runtime instance is now disposed even when disposing one of its open read streams throws.
+- The temp file of a large upload is deleted when moving the buffered content into it fails.
 
 ## 0.4.0
 

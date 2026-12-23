@@ -111,6 +111,22 @@ public class FileOrphanSweeperTests
     }
 
     [Fact]
+    public async Task A_provider_timeout_is_a_failure_and_not_a_cancellation()
+    {
+        var store = Substitute.For<IFileEntryStore>();
+        var storage = Substitute.For<IFileStorageManager>();
+        var slow = new FileEntry { FileLocation = "1" };
+        var ok = new FileEntry { FileLocation = "2" };
+        store.ListOrphansAsync(default, default, default).ReturnsForAnyArgs([slow, ok]);
+        storage.DeleteAsync(slow, Arg.Any<CancellationToken>()).ThrowsAsync(new TaskCanceledException("request timed out"));
+
+        Assert.Equal(1, await new FileOrphanSweeper(store, storage).SweepAsync(TimeSpan.Zero));
+
+        await store.Received(1).MarkDeletedAsync(ok.Id, Arg.Any<CancellationToken>());
+        await store.DidNotReceive().MarkDeletedAsync(slow.Id, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task Validates_arguments_and_honours_cancellation()
     {
         var store = Substitute.For<IFileEntryStore>();
@@ -124,8 +140,10 @@ public class FileOrphanSweeperTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => sweeper.SweepAsync(TimeSpan.Zero, 10, cts.Token));
     }
 
-    [Fact]
-    public async Task Hosted_service_sweeps_on_start_and_survives_failures()
+    [Theory]
+    [InlineData(typeof(InvalidOperationException))]
+    [InlineData(typeof(TaskCanceledException))] // a database timeout, not a shutdown
+    public async Task Hosted_service_sweeps_on_start_and_survives_failures(Type failure)
     {
         var store = Substitute.For<IFileEntryStore>();
         var calls = 0;
@@ -135,7 +153,7 @@ public class FileOrphanSweeperTests
             if (++calls >= 2)
                 swept.TrySetResult();
             return calls == 1
-                ? Task.FromException<IReadOnlyList<IFileEntry>>(new InvalidOperationException("first sweep fails"))
+                ? Task.FromException<IReadOnlyList<IFileEntry>>((Exception)Activator.CreateInstance(failure, "first sweep fails")!)
                 : Task.FromResult<IReadOnlyList<IFileEntry>>([]);
         });
 
